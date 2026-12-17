@@ -4,7 +4,8 @@ Interview preparation for Senior and Staff Android roles, run as graded engineer
 
 ## How it works
 
-1. A new folder `interview-prep-<nn>-<area>` lands on `main` with base code, a `README.md` brief (timebox 8 hours, spread over two days), a `LEARNING.md` saying what the assignment teaches and its level (beginner, intermediate, advanced, expert), and references.
+1. A new folder `interview-prep-<nn>-<area>` lands on `main` with base code, a `README.md` brief, a `LEARNING.md` saying what the assignment teaches and its level (beginner, intermediate, advanced, expert), and references.
+   From assignment 05 on, every assignment is small: one screen, about 300 lines of Kotlin, three planted problems, three fixes with tests, a short `NOTES.md`. Timebox 3 hours, due three days after it lands. Assignments 01 to 04 were larger (8 hours).
 2. Ali works on a branch named `<nn>-<area>` and opens a PR into `main`.
 3. The PR is reviewed line by line. `SCORE.md` (rubric, 1 to 5 per dimension, 20 to pass) and `INTERVIEW.md` (the questions a Staff interviewer would ask about that exact code) are pushed to the branch.
 4. The PR is merged. The next assignment follows.
@@ -33,7 +34,7 @@ Interview preparation for Senior and Staff Android roles, run as graded engineer
 | 02 | Enhancement | [`interview-prep-02-enhancement`](interview-prep-02-enhancement) | Passed, 21/25 (2 rounds) |
 | 03 | Code smells | [`interview-prep-03-code-smells`](interview-prep-03-code-smells) | Passed, 20/25 (4 rounds) |
 | 04 | Architecture | [`interview-prep-04-architecture`](interview-prep-04-architecture) | Passed, 20/25 (3 rounds) |
-| 05 | AI integration | [`interview-prep-05-ai-integration`](interview-prep-05-ai-integration) | Open, due Nov 13 |
+| 05 | AI integration | [`interview-prep-05-ai-integration`](interview-prep-05-ai-integration) | Open, due Dec 20 (reset to the small format on Dec 17) |
 | 06 | Testing | | |
 | 07 | Performance | | |
 | 08 | Concurrency | | |

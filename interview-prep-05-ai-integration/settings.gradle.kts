@@ -19,6 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "JobNotes"
+rootProject.name = "FieldNote"
 include(":app")
-include(":lint")

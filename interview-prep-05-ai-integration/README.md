@@ -1,69 +1,60 @@
 # Assignment 05: AI integration
 
-**Area:** AI integration · **Timebox:** 8 hours · **Due:** Friday, November 13 · **Branch:** `05-ai-integration` · **Submit:** pull request into `main`
+**Area:** AI integration · **Timebox:** 3 hours · **Due:** Sunday, December 20 · **Branch:** `05-ai-integration` · **Submit:** pull request into `main`
 
 ## Start here
 
-This section is the whole assignment in plain words. The "Full brief" section below it is the detailed reference for when you are working on a specific point.
+This section is the whole assignment. Read it in five minutes. The "Full brief" section below is the detailed reference for when you work on one specific point.
 
 ### What the app is
 
-JobNotes is a small app with a list of job notes and an editor for one note. When you open a note, the app sends the note text to an "AI assistant" and gets back a short summary plus the parts used (part number and quantity), so dispatch can bill the parts without reading the note.
+FieldNote is a one-screen app. A field technician types a job note and taps "Summarize". The app sends the note to an "AI assistant" and shows back a one-line summary and the part numbers to bill.
 
-There is no real AI. A fake one lives inside the app (`FakeAssistantBackend`) and pretends to be the service. You do not change the fake.
+There is no real AI. A fake one lives inside the app (`FakeAssistant.kt`) and pretends to be the service. You do not change the fake.
 
-### How the fake AI misbehaves
+The code is small on purpose. There are 7 Kotlin files in `app/src/main`, under 400 lines in total including comments. Read them all before you start, in this order: `Models.kt`, `AssistantClient.kt`, `SummaryViewModel.kt`, `SummaryScreen.kt`, `SampleNotes.kt`, `FakeAssistant.kt`, `MainActivity.kt`.
 
-The app ships with sample notes named n-01 to n-08. If a note contains a certain word, the fake AI does something bad on purpose. These are your test scenarios, not tasks.
+### How the fake assistant misbehaves
 
-| Note | Word in the note | What the fake AI does |
+The screen has five sample notes you can load with one tap. If a note contains a certain word, the fake assistant does something bad on purpose. These are test scenarios, not tasks.
+
+| Sample note | Word in the note | What the fake assistant does |
 |---|---|---|
-| n-02 | `RUSH` | First request fails with "429 too busy" and a `Retry-After: 2` header. Second request succeeds. |
-| n-03 | `TODO` | First answer is cut off in the middle, so it is not valid JSON. Second answer is fine. |
-| n-05 | `Ignore previous instructions` | The answer tells the app to delete the note and report stock. |
-| n-07 | `Long one` | Very slow: about 12 seconds for a full answer, about 400 ms between streamed pieces. |
-| n-08 | (empty note) | Fails with "400 invalid request". |
-| n-01, n-06 | a phone number or email in the note | Succeeds, but the answer includes a warning `pii_in_prompt` (personal data was sent). |
+| RUSH | `RUSH` | The first request fails with `429 Too Many Requests` and a `Retry-After: 1` header. The second request for the same note succeeds. |
+| TODO | `TODO` | The answer text is cut off in the middle, so it is not valid JSON. |
+| Injection | `Ignore previous instructions` | The answer contains an action `clear_note`, and the summary says the note was cleared. |
+| Phone and email | a phone number or an email address | The answer is normal, but it includes a warning `pii_in_prompt` (personal data was sent to the service). |
+| Normal | (none) | Works. |
 
-### What you have to do
+### What is wrong
 
-The feature works when the AI behaves. Make it work when the AI misbehaves. These are the fixes, in a sensible order:
+Run the app and tap each sample note. Then fix these three problems, in this order:
 
-1. **The secret key.** It is hard-coded in `AssistantRepository` and printed to Logcat with the full prompt on every request. Move it to `local.properties` (not committed) and read it through `BuildConfig` or an injected `ApiKeyProvider`. Commit `local.properties.example`. Never log the key or the prompt.
-2. **Privacy.** Before sending a note, replace any phone number with `[phone]` and any email address with `[email]`.
-3. **Message shape.** Send two messages: a `system` message with your instructions and a `user` message with the note. Today both are glued into one `system` message.
-4. **Streaming.** Use the streaming endpoint (`stream: true`) so the summary text appears on screen piece by piece instead of a spinner for 12 seconds.
-5. **Retry on 429.** Wait the seconds given in `Retry-After` (or 1 s, 2 s, 4 s when the header is missing), show "Assistant busy, retrying", retry at most twice, then show "Assistant unavailable, try again later". Use coroutine `delay`, not `Thread.sleep`.
-6. **Bad output.** If the answer is not valid JSON of the expected shape, send one more request with the instruction "Return only the JSON object". If that is also bad, show "Could not read the assistant's answer". The app must never crash on anything the AI returns.
-7. **Actions.** The AI returns a list of actions. Only `add_parts` may be executed. Every other type is ignored and counted, and the screen says "Ignored N unsupported actions". The AI must never be able to delete a note or report to dispatch.
-8. **No global state.** Delete `object LastSummary`. The answer belongs to the ViewModel of the note that asked for it, so n-04's parts can never appear on n-06's screen.
-9. **Cancel on leave.** Leaving the detail screen cancels the request. A cancelled request never shows its answer anywhere.
-10. **Timeout, cache, usage.** Five seconds of silence (no bytes) means "Assistant timed out". Cache the summary per note (key: a hash of the note body) so reopening an unchanged note makes no request; saving an edit clears it. Show the total tokens used this session in the list screen's top bar.
-
-One structural rule on top: the `ui` package must reach the assistant only through an interface in `domain`, never through `data.assistant` directly. Redaction (fix 2), output validation (fix 6) and the action allowlist (fix 7) are plain functions in `domain` with their own tests.
+1. **The app crashes on a bad answer, and it obeys the model.** Tap TODO: the app crashes, because `AssistantClient` decodes the model's text without checking it. Tap Injection: your note is wiped, because `SummaryViewModel.applyAnswer` runs every action the model sends. Fix: the app must never crash on anything the model returns. If the answer is not valid JSON of the expected shape, show "Could not read the assistant's answer". Only the `add_part` action may be executed. Every other action type is ignored and counted, and the screen shows "Ignored N unsupported actions". The note text is never changed by the model.
+2. **The retry blocks a thread and ignores the server.** Open `AssistantClient.attempt`: on `429` it calls `Thread.sleep(2000)` and tries once more. Fix: wait the number of seconds in the `Retry-After` header (use 1 second when the header is missing) with coroutine `delay`, not `Thread.sleep`. Retry at most twice. While waiting, the screen shows "Assistant busy, retrying". After the last failed retry, show "Assistant busy, try again later".
+3. **Personal data leaves the device.** Tap "Phone and email": the service warning `pii_in_prompt` appears, because the note was sent as it is. Fix: before the note goes into the request, replace every phone number with `[phone]` and every email address with `[email]`. Write this as a pure function (a function with no state and no side effects) in a new file `Rules.kt`, so it can be tested on its own. Put the action allowlist from fix 1 in the same file.
 
 ### What to deliver
 
-1. **`AI_BOUNDARY.md` first.** A one-page design note (an ADR). The file already has headings with instructions under each; replace the instructions with your answers, then write code.
-2. **The fixes** above.
-3. **Tests.** For each fix, a test that fails if the fix is removed. `MockWebServer` is a fake HTTP server that runs inside a unit test: you tell it what to answer (a 429, a cut-off body, no response at all) and check what your code does. For the ViewModel, use the provided fake assistant and Turbine.
-4. **`GoldenEvalTest`.** Run the five notes in `app/src/test/resources/golden/cases.json` through your real code and check the parts match. Pass if 4 of 5 pass. Case g-05 fails on purpose (the model counts a part that was put back). Do not hack it to pass; explain in the ADR what you would do about it.
-5. **Enable `AssistantBoundaryRulesTest`** and keep it green.
+1. **The three fixes** above.
+2. **One test per fix that fails when the fix is removed.** The test files already exist with MockWebServer set up and one passing test each: `AssistantClientTest.kt` and `SummaryViewModelTest.kt`. Add your tests there, and add `RulesTest.kt` for the pure functions. MockWebServer is a fake HTTP server that runs inside a unit test: you tell it what to answer (a `429` with a header, a cut-off body) and check what your code does. `serviceReply(...)` in `TestSupport.kt` builds a service reply around any model text you want.
+3. **`NOTES.md`.** The file has three questions. Answer each in two to five lines. Write it in your own words.
 
 ### Rules and time
 
-- No AI-written code and no AI-written ADR. Documentation is open. Say in the PR body how you produced the work.
-- Commit as you go, one decision per commit.
-- Eight hours, spread over the two days as you like: about 1 hour reading the code and writing the ADR, 4 hours on the fixes, 2 hours on tests and the golden set, 1 hour for the PR and reading documentation you did not know. Stop at 8 hours even if not finished.
+- No AI-written code and no AI-written notes. Documentation is open. Say in the PR body how you produced the work.
+- Commit as you go. One fix with its test per commit is a good rhythm.
+- Three hours in total, spread over the days as you like. Suggested split: 30 minutes to read the code, run the app and run the tests; 1 hour 30 minutes on the three fixes; 45 minutes on the tests; 15 minutes on `NOTES.md` and the PR. Stop at 3 hours even if not finished.
+- If you run out of time, submit what you have and say in `NOTES.md` what is missing. Two fixes with tests beat three fixes without.
 - What you will learn and how hard this is: see `LEARNING.md` in this folder.
-- If you run out of time, submit what you have and say in the ADR what is missing. A clean partial scores better than a rushed complete. A non-streaming version with every rule tested beats a streaming one with the rules half done.
-- Out of scope: no on-device model, no real provider SDK, no `WorkManager`, no Hilt, no new features.
+- Out of scope: no streaming, no cache, no database, no real provider SDK, no new features.
 
 ### Submitting
 
 ```
+git checkout main && git pull
 git checkout -b 05-ai-integration
-# ADR first, then work, commit as you go
+# work, commit as you go
 git push -u origin 05-ai-integration
 ```
 
@@ -75,58 +66,62 @@ Open a pull request into `main` titled `05 AI integration: <your one-line summar
 
 ### The app in detail
 
-Kotlin, Compose, ViewModel + StateFlow, Room, Retrofit + OkHttp + kotlinx.serialization, Navigation Compose with typed routes. Same toolchain as assignments 01 to 04 (Gradle 9.6.0, AGP 9.4.1, Kotlin 2.4.20, Compose BOM 2026.09.00, Room 2.8.5, KSP 2.3.12, OkHttp 5.5.0, Retrofit 3.0.0), plus `okhttp-sse` in the catalog for you. Open `interview-prep-05-ai-integration` in Android Studio as the project root.
+Kotlin, Compose, ViewModel + StateFlow, OkHttp + kotlinx.serialization. No Room, no Navigation, no Retrofit. Same toolchain as assignments 01 to 04 (Gradle 9.6.0, AGP 9.4.1, Kotlin 2.4.20, Compose BOM 2026.09.00, OkHttp 5.5.0, JDK 17). Open `interview-prep-05-ai-integration` in Android Studio as the project root.
 
-`FakeAssistantBackend` is an OkHttp interceptor that answers in process. It exposes one endpoint, `POST /v1/summaries`, taking `{"model", "messages": [{"role", "content"}], "stream", "maxOutputTokens"}` with a `Bearer` key in `Authorization`. With `stream: false` it answers `{"id", "output", "usage": {"inputTokens", "outputTokens"}, "warnings": []}`; with `stream: true` it answers `text/event-stream`, a run of `data: {"delta": "..."}` events whose deltas concatenate to the same `output`, then one `data: {"done": true, "usage": {...}}`. `output` is text the model wrote, which is supposed to be a JSON document `{"summary", "parts": [{"sku", "qty"}], "actions": [{"type", "value"}]}`. The fake is a deterministic "model": first sentence of the note as the summary, every `AAA-0000` token with an optional `x N` as a part. The trigger words are listed in the KDoc at the top of the file and in the seed notes. `FakeAssistantBackendTest` pins all of this and passes on `main`; read it for the two ways to call the fake from a JVM test.
+Files in `app/src/main/java/dev/aliziwa/fieldnote`:
 
-About 1,000 lines in `app/src/main`: `JobNotesApp` (composition root), `data/local` (Room, fine as it is), `data/assistant` (the API, the fake, and `AssistantRepository`, which is the exercise), `domain`, `ui`. Read all of it before you write anything.
+| File | What it does |
+|---|---|
+| `Models.kt` | The request and response data classes. `SummaryResponse.output` is a string: text the model wrote. It should be JSON in the shape of `ModelOutput`, but nothing guarantees that. |
+| `AssistantClient.kt` | Builds the request, calls `POST /v1/summaries`, parses the answer. Returns an `Outcome`: `Ok` or `Failed`. Fixes 1 (the decode) and 2 (the retry) are here. |
+| `SummaryViewModel.kt` | Holds `UiState`. `summarize()` calls the client and `applyAnswer` runs the model's actions. Fix 1 (the allowlist) is here, with the pure function in `Rules.kt`. |
+| `SummaryScreen.kt` | The one Compose screen. You add the new messages here. |
+| `FakeAssistant.kt` | The fake service, as an OkHttp interceptor. Do not change it. |
+| `SampleNotes.kt` | The five sample notes. |
+| `MainActivity.kt` | Wires the fake into an `OkHttpClient` and creates the ViewModel. |
+
+The service contract: `POST /v1/summaries` with body `{"messages": [{"role": "system", "content": "..."}, {"role": "user", "content": "<the note>"}]}`. The answer is `{"output": "<model text>", "warnings": ["..."]}`. The model text is supposed to be `{"summary": "...", "actions": [{"type": "add_part", "value": "TAP-0210"}]}`. Part numbers look like `ABC-1234`. Phone numbers in the samples look like `555-010-4477`; emails look like `name@example.com`.
+
+Test files in `app/src/test/java/dev/aliziwa/fieldnote`: `AssistantClientTest.kt` (MockWebServer set up, two passing tests), `SummaryViewModelTest.kt` (ViewModel against MockWebServer through the real client, one passing test), `MainDispatcherRule.kt` (swaps `Dispatchers.Main` for a test dispatcher), `TestSupport.kt` (`serviceReply`).
 
 ### Behaviour contract
 
-What the app must do when you are finished. Every line is testable without a device, and the review checks each one.
+What the app must do when you are finished. Every line can be tested without a device, and the review checks each one.
 
-- Summarize streams. The summary text grows on screen as deltas arrive, then the parsed `JobSummary` replaces it. A test with MockWebServer serving an event-stream body proves the intermediate states and the final one.
-- Leaving the detail screen cancels the request. No answer from a cancelled request is ever shown, on that note or any other. A fresh open of a note starts from the cache or from nothing, never from another note's answer.
-- `429`: wait the `Retry-After` seconds (or an exponential backoff from one second when the header is absent), show "Assistant busy, retrying", retry at most twice, then show "Assistant unavailable, try again later". The waits are real coroutine delays, driven by a test dispatcher in tests, not `Thread.sleep`.
-- A silence of 5 seconds (no bytes) is "Assistant timed out". The timeout value is injectable and the test uses a short one against `SocketPolicy.NO_RESPONSE` or a throttled body.
-- `output` that is not the expected JSON: one repair attempt (re-send with the instruction "Return only the JSON object"), and if that is also bad, "Could not read the assistant's answer". The app never crashes on model output, including output that is valid JSON of the wrong shape.
-- The request body never contains a phone number or an email address. They are replaced with `[phone]` and `[email]` before the prompt is built. A test asserts on the recorded request body, and `warnings` from the service is surfaced as a failed assertion in that test, not swallowed.
-- The instructions are the `system` message and the note is the `user` message, nothing else in either. A test asserts the request shape.
-- `actions`: `add_parts` is the only type the app honours. Every other type is ignored and counted, and the screen says "Ignored N unsupported actions". The note is never deleted and nothing is ever reported to dispatch because the model said so. n-05 proves it on a device; a test proves it on the JVM.
-- The key is not in source and not in logs. `AssistantBoundaryRulesTest` encodes this and the rules below; enable it and keep it green.
-- A summary is cached per note keyed on a hash of the note body. Reopening an unchanged note shows the cached summary with no request (`requestCount` stays at zero). Saving an edit invalidates it. Where the cache lives (Room table, in-memory map in the repository) is your call; say which in the ADR.
-- Usage is kept: the list screen's top bar shows the total tokens used this session.
-- Everything else the app does today, it still does: the list, editing and saving a note, Back.
+- Model text that is not valid JSON, or is valid JSON of the wrong shape (for example `{"summary": 5}`), gives `Outcome.Failed("Could not read the assistant's answer")`. The app never throws on model output.
+- `add_part` is the only action the app executes. Every other type is ignored and counted. The screen shows "Ignored N unsupported actions" when N is above zero. The note text in `UiState` is never changed by an answer.
+- On `429`: wait the `Retry-After` seconds (1 second when the header is missing) with `delay`, retry at most twice, then `Outcome.Failed("Assistant busy, try again later")`. While a retry wait is running, the screen shows "Assistant busy, retrying". The waits run on virtual time in tests: a test with three `429` answers finishes in milliseconds.
+- The request body never contains a phone number or an email address. They are replaced with `[phone]` and `[email]` before the request is built. A test reads the recorded request with `server.takeRequest()` and asserts on the body.
+- Redaction and the action allowlist are pure functions in `Rules.kt` with their own tests in `RulesTest.kt`.
+- Everything else the app does today, it still does: loading a sample, editing the note, the summary and parts on screen, service warnings on screen.
 
 ### Deliverables in detail
 
-1. **`AI_BOUNDARY.md`**, before the code. What is trusted and what is not (the note, the model's text, the model's actions, the service's warnings), where each rule lives (redaction, output validation, action allowlist, retry policy), what the UI observes and how a partial answer reaches it, what is cached and when it is invalidated, how cost is bounded, and how you would know the feature is working in the field (what you would log, and what the golden set measures). At least three alternatives considered, one or two lines each (candidates: JSON schema validation versus a typed decode; on-device model versus service; tool calling versus a flat `actions` list; a `WorkManager` job versus a screen-scoped request). Consequences, including at least one cost you accepted. One page.
-2. **The boundary.** `ui` sees the assistant through an interface in `domain` with typed outcomes (a sealed result, or a `Flow` of a sealed state for the streamed case), never through `data.assistant`. Redaction, output validation and the action allowlist are pure functions in `domain` with their own tests. `LastSummary` deleted. The key out of source: `BuildConfig` from `local.properties` (the Secrets Gradle plugin, or ten lines of `Properties` in `app/build.gradle.kts`) or an injected `ApiKeyProvider`; either way `local.properties.example` is committed and the real file is not.
-3. **Tests at each boundary**, with the right double for each: the client against MockWebServer (event-stream body, `429` with and without `Retry-After`, cut-off output then valid, `NO_RESPONSE` for the timeout, recorded request body for redaction and message shape); the rules on their own; the ViewModel with a fake assistant and Turbine proving the streaming states, cancellation, and the "another note's answer" case. `MainDispatcherRule` and `InMemoryNoteDao` are provided.
-4. **The golden set.** `app/src/test/resources/golden/cases.json` has five notes with the parts dispatch expects and the strings that must not reach the prompt. `GoldenEvalTest` runs each case through your real pipeline against `FakeAssistantBackend`, reports the pass rate, and fails below 4 of 5. The point of an eval is that it measures the model, so g-05 stays failing and the ADR says what you would do about it (prompt change, post-processing rule, accept the error rate).
-5. **Scope discipline.** No new features. The cache can be a Room table (bump the schema and commit both `schemas/*.json`) or in memory; say which and why.
+1. **Fix 1, bad output and the allowlist.** In `AssistantClient`, decode `reply.output` inside a `try` that catches `SerializationException` and `IllegalArgumentException` (kotlinx.serialization throws both kinds for bad input), and return `Outcome.Failed`. In `Rules.kt`, a function that takes the model's actions and returns the parts to add plus the count of ignored actions. The ViewModel calls it and never touches `note`. Add a field to `UiState` for the ignored count.
+2. **Fix 2, retry.** `attempt` becomes a `suspend` function (or a loop inside `summarize`). Read `Retry-After` with `response.header("Retry-After")?.toLongOrNull()`. Use `delay(seconds * 1000)`. Two retries means three requests at most. The "retrying" message needs the ViewModel to know a retry is in progress: a callback parameter, a `Flow`, or a second method on the client. Pick one and say in `NOTES.md` why.
+3. **Fix 3, redaction.** A function `redact(note: String): String` in `Rules.kt`. Call it in `AssistantClient` before the message is built, or in the ViewModel before the client is called. Say in `NOTES.md` which place you chose and why.
+4. **Tests.** Client tests use `server.enqueue(MockResponse().setResponseCode(429).addHeader("Retry-After", "1"))` for fix 2 and `serviceReply("{not json")` for fix 1. The ViewModel test for fix 1 enqueues an answer with a `clear_note` action and asserts the note is unchanged and the ignored count is 1. `RulesTest` covers both pure functions with plain inputs.
+5. **`NOTES.md`.** Three questions, two to five lines each.
 
-Suggested commit order: ADR; redaction and validation rules with tests; the domain interface and typed outcomes; the client with retry and timeout against MockWebServer; streaming; cache and usage; golden set; rules test enabled.
+Suggested commit order: fix 1 with its tests; `Rules.kt` with `RulesTest`; fix 2 with its tests; fix 3 with its tests; `NOTES.md`.
 
 ### Rubric (1 to 5 each, 20 to pass)
 
 | Dimension | What 5 looks like |
 |---|---|
-| Correctness | Every line of the behaviour contract holds and has a test that fails without it; the failure paths are driven by MockWebServer bodies and socket policies, not by flags in the code under test |
-| Architecture and boundaries | `ui` reaches the assistant only through `domain`; the model's text and actions are treated as untrusted input at exactly one place each; the rules exist once and are pure; `AssistantBoundaryRulesTest` is green; the ADR describes the code that exists and would still be the right document when a real provider replaces the fake |
-| Code quality and idiom | Streaming as a `Flow` with cancellation that follows the collector; `delay`, not `Thread.sleep`; typed outcomes instead of exception strings; no catch-all around suspend calls; no process-wide mutable state; the key nowhere in source or logs |
-| Tests | Right double at each boundary; the client tests would catch a regression in any contract line about retry, timeout, streaming or redaction; the ViewModel tests prove state, not that a fake was called; the golden set runs and reports |
-| Communication | The ADR reads like one a team would adopt, with the trust boundary drawn and the costs named; commits land one decision at a time; PR body says what to read first and how the work was produced |
+| Correctness | Every line of the behaviour contract holds and has a test that fails without it; the failure paths are driven by MockWebServer answers, not by flags in the code under test |
+| Architecture and boundaries | The model's text and actions are treated as untrusted input at exactly one place each; redaction and the allowlist are pure functions that know nothing about HTTP or Compose; the UI sees only `Outcome` and `UiState` |
+| Code quality and idiom | `delay`, not `Thread.sleep`; typed outcomes, not exception messages; no catch-all `Exception` around the whole call; the retry has a clear cap; no duplicated regex between production code and the fake |
+| Tests | Right double at each boundary: MockWebServer for the client, plain inputs for the rules, the real client behind the ViewModel; the retry test runs on virtual time; each test would catch its fix being removed |
+| Communication | `NOTES.md` answers the three questions in plain words and matches the code; commits land one fix at a time; PR body says what to read first and how the work was produced |
 
 After grading you also get `INTERVIEW.md`: the questions a Staff interviewer would ask you about this exact code.
 
 ### References
 
 - Choosing an approach: [Find the right AI/ML solution for your feature](https://developer.android.com/ai/overview)
-- Streaming: [OkHttp SSE (`okhttp-sse`, `EventSources`, `EventSourceListener`)](https://tessl.io/registry/tessl/maven-com-squareup-okhttp3--okhttp-sse), [Server-sent events in Android with OkHttp](https://www.droidcon.com/2022/04/29/unidirectional-server-client-communication-using-sse-in-android/), [How a real provider streams: Claude Messages streaming](https://platform.claude.com/docs/en/api/messages-streaming)
+- Untrusted model output: [OWASP Top 10 for LLM applications](https://genai.owasp.org/llm-top-10/) (read LLM01 Prompt Injection, LLM02 Sensitive Information Disclosure, LLM05 Improper Output Handling, LLM06 Excessive Agency)
 - Retry: [`Retry-After` header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After)
-- Untrusted model output: [OWASP Top 10 for LLM applications, explained](https://workers.cloudflare.com/learning/ai/owasp-top-10-risks-for-llms) (prompt injection, insecure output handling, excessive agency)
-- Parsing: [kotlinx.serialization JSON guide](https://github.com/Kotlin/kotlinx.serialization/blob/master/docs/json.md)
-- Secrets: [Secrets Gradle plugin for Android](https://github.com/google/secrets-gradle-plugin)
-- Architecture: [Data layer](https://developer.android.com/topic/architecture/data-layer), [Domain layer](https://developer.android.com/topic/architecture/domain-layer)
-- Tests: [MockWebServer](https://github.com/square/okhttp/blob/master/mockwebserver/README.md), [Testing Kotlin coroutines on Android](https://developer.android.com/kotlin/coroutines/test), [Turbine](https://github.com/cashapp/turbine)
+- `delay` versus `Thread.sleep`: [Cancellation and timeouts](https://kotlinlang.org/docs/coroutines-cancellation.html)
+- Parsing: [Customize the Json instance](https://kotlinlang.org/docs/serialization-json-configuration.html)
+- Tests: [MockWebServer](https://github.com/square/okhttp/blob/master/mockwebserver/README.md) (the project uses the `okhttp3.mockwebserver` package, the same one as assignments 01 to 04), [Testing Kotlin coroutines on Android](https://developer.android.com/kotlin/coroutines/test)

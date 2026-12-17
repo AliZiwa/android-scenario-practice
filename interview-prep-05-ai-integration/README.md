@@ -51,11 +51,14 @@ Run the app and tap each sample note. Then fix these three problems, in this ord
 
 ### Submitting
 
+An old `05-ai-integration` branch exists from the previous version of this assignment. The first two commands replace it with a fresh branch from `main`.
+
 ```
 git checkout main && git pull
-git checkout -b 05-ai-integration
-# work, commit as you go
-git push -u origin 05-ai-integration
+git checkout -B 05-ai-integration origin/main
+git push --force -u origin 05-ai-integration
+# work, commit as you go, then push
+git push
 ```
 
 Open a pull request into `main` titled `05 AI integration: <your one-line summary>`. In the body say what to read first and how the work was produced. I review it line by line and push `SCORE.md` and `INTERVIEW.md` to your branch within 24 hours.

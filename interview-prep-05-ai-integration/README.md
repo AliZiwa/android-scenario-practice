@@ -1,6 +1,6 @@
 # Assignment 05: AI integration
 
-**Area:** AI integration · **Timebox:** 3 hours · **Due:** Sunday, December 20 · **Branch:** `05-ai-integration` · **Submit:** pull request into `main`
+**Area:** AI integration · **Timebox:** 3 hours · **Branch:** `05-ai-integration` · **Solution:** [`solutions/05-ai-integration`](../solutions/05-ai-integration), read it only after you tried
 
 ## Start here
 

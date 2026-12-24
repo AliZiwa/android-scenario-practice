@@ -46,12 +46,17 @@ Assignments 01 to 04 were done and reviewed as pull requests in this repo; their
 
 Assignments 06 to 12 will land as complete exercises with solutions, one at a time, in the small format: one screen, under 400 lines, three planted problems, three fixes with tests, a 3 hour timebox.
 
-## What comes after this repo
+## AI inside the app
 
-Two follow-on projects, in this order:
+Samples where a model does multi-step reasoning inside an Android app. Each one is a standalone project with tests and a design note.
 
-1. **AI inside the app.** An Android sample where a model does multi-step reasoning: a frontier model over the network when an API key and a connection exist, an on-device model otherwise, behind one interface with the same tests for both.
-2. **AI-assisted engineering for teams.** An IntelliJ and Android Studio plugin that builds skills and agents from templates, scans a codebase to suggest them, connects to a frontier model or a local Ollama model, and installs a Git hook that runs a skill on commit.
+| # | Sample | Folder | What it shows |
+|---|---|---|---|
+| 01 | Toolbelt: hybrid reasoning | [`ai-in-the-app/01-hybrid-reasoning`](ai-in-the-app/01-hybrid-reasoning) | One agent loop with tools behind one `LanguageModel` interface. Claude with native tool use when a key and a network exist, a Gemma model on the phone (LiteRT-LM) otherwise, a scripted demo when neither. 37 tests, no real model needed. |
+
+## What comes next
+
+**AI-assisted engineering for teams.** An IntelliJ and Android Studio plugin that builds skills and agents from templates, scans a codebase to suggest them, connects to a frontier model or a local Ollama model, and installs a Git hook that runs a skill on commit. Starts after the remaining assignments.
 
 ## Toolchain
 

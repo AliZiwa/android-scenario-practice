@@ -36,8 +36,8 @@ Assignments 01 to 04 were done and reviewed as pull requests in this repo; their
 | 03 | Code smells | [`interview-prep-03-code-smells`](interview-prep-03-code-smells) | reviewed PR in folder | Passed, 20/25 (4 rounds) |
 | 04 | Architecture | [`interview-prep-04-architecture`](interview-prep-04-architecture) | reviewed PR in folder | Passed, 20/25 (3 rounds) |
 | 05 | AI integration | [`interview-prep-05-ai-integration`](interview-prep-05-ai-integration) | [`solutions/05-ai-integration`](solutions/05-ai-integration) | Solved example |
-| 06 | Testing | | | Coming: exercise plus solution |
-| 07 | Performance | | | Coming |
+| 06 | Testing | [`interview-prep-06-testing`](interview-prep-06-testing) | [`solutions/06-testing`](solutions/06-testing) | Solved example |
+| 07 | Performance | | | Coming: exercise plus solution |
 | 08 | Concurrency | | | Coming |
 | 09 | Real-time (WebSocket) | | | Coming |
 | 10 | GraphQL | | | Coming |

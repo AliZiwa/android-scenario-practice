@@ -37,14 +37,18 @@ Assignments 01 to 04 were done and reviewed as pull requests in this repo; their
 | 04 | Architecture | [`interview-prep-04-architecture`](interview-prep-04-architecture) | reviewed PR in folder | Passed, 20/25 (3 rounds) |
 | 05 | AI integration | [`interview-prep-05-ai-integration`](interview-prep-05-ai-integration) | [`solutions/05-ai-integration`](solutions/05-ai-integration) | Solved example |
 | 06 | Testing | [`interview-prep-06-testing`](interview-prep-06-testing) | [`solutions/06-testing`](solutions/06-testing) | Solved example |
-| 07 | Performance | | | Coming: exercise plus solution |
-| 08 | Concurrency | | | Coming |
-| 09 | Real-time (WebSocket) | | | Coming |
-| 10 | GraphQL | | | Coming |
-| 11 | Code review | | | Coming |
-| 12 | Take-home simulation | | | Coming |
+| 07 | Performance | [`interview-prep-07-performance`](interview-prep-07-performance) | [`solutions/07-performance`](solutions/07-performance) | Solved example |
+| 08 | Concurrency | [`interview-prep-08-concurrency`](interview-prep-08-concurrency) | [`solutions/08-concurrency`](solutions/08-concurrency) | Solved example |
+| 09 | Real-time (WebSocket) | [`interview-prep-09-realtime`](interview-prep-09-realtime) | [`solutions/09-realtime`](solutions/09-realtime) | Solved example |
+| 10 | GraphQL | [`interview-prep-10-graphql`](interview-prep-10-graphql) | [`solutions/10-graphql`](solutions/10-graphql) | Solved example |
+| 11 | Code review | [`interview-prep-11-code-review`](interview-prep-11-code-review) | [`solutions/11-code-review`](solutions/11-code-review) | Solved example (the solution is a model review) |
+| 12 | Take-home simulation | [`interview-prep-12-take-home`](interview-prep-12-take-home) | [`solutions/12-take-home`](solutions/12-take-home) | Solved example (build from a spec) |
 
-Assignments 06 to 12 will land as complete exercises with solutions, one at a time, in the small format: one screen, under 400 lines, three planted problems, three fixes with tests, a 3 hour timebox.
+Assignments 05 to 12 are in the small format: one screen, under 400 lines, three planted problems, three fixes with tests, a 3 hour timebox. Two have a different shape: 11 asks for a written review of a pull request, and 12 asks you to build a feature from a spec.
+
+Suggested order for a newcomer: 01, 05, 06, 02, 03, 07, 08, 04, 09, 10, 11, 12.
+
+The solutions were written and reviewed without an Android build machine. The pure Kotlin parts (rules, parsers, state transitions, the agent loop) were compiled and their tests run offline. The Compose, OkHttp and Android files were checked by reading. If a solution does not build on the first try, the fix is almost always one import or one API name; please open an issue or a PR.
 
 ## AI inside the app
 
@@ -56,7 +60,7 @@ Samples where a model does multi-step reasoning inside an Android app. Each one 
 
 ## What comes next
 
-**AI-assisted engineering for teams.** An IntelliJ and Android Studio plugin that builds skills and agents from templates, scans a codebase to suggest them, connects to a frontier model or a local Ollama model, and installs a Git hook that runs a skill on commit. Starts after the remaining assignments.
+**AI-assisted engineering for teams.** An IntelliJ and Android Studio plugin that builds skills and agents from templates, scans a codebase to suggest them, connects to a frontier model or a local Ollama model, and installs a Git hook that runs a skill on commit. Next project; it will live in its own repository.
 
 ## Toolchain
 
